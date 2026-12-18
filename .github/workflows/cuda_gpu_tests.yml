@@ -1,0 +1,73 @@
+name: CUDA GPU Tests
+
+# Runtime tests for the CUDA backend. GitHub-hosted runners have no NVIDIA GPU,
+# so this workflow only runs when a self-hosted Linux GPU runner is available:
+# set the repository variable INSIGHT_ENABLE_GPU_RUNNER=true, or run the
+# workflow manually with workflow_dispatch.
+#
+# `cuda_build.yml` remains the compile-only check for hosted runners.
+
+on:
+  push:
+    branches: [ main, master, develop ]
+    paths:
+      - 'backends/cuda/**'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/cuda/**'
+      - 'tests/CMakeLists.txt'
+      - 'third_party/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/cuda_gpu_tests.yml'
+  pull_request:
+    branches: [ main, master ]
+    paths:
+      - 'backends/cuda/**'
+      - 'include/**'
+      - 'src/**'
+      - 'tests/cuda/**'
+      - 'tests/CMakeLists.txt'
+      - 'third_party/**'
+      - 'CMakeLists.txt'
+      - '.github/workflows/cuda_gpu_tests.yml'
+  workflow_dispatch:
+
+jobs:
+  cuda-gpu-tests:
+    name: CUDA Runtime Tests (self-hosted GPU)
+    if: github.event_name == 'workflow_dispatch' || vars.INSIGHT_ENABLE_GPU_RUNNER == 'true'
+    runs-on: [self-hosted, linux, gpu]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Configure CMake
+        run: |
+          cmake -S . -B build-gpu \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_CUDA_ARCHITECTURES=native \
+            -DINSIGHT_WITH_CUDA=ON \
+            -DINSIGHT_WITH_ILUVATAR=OFF \
+            -DINSIGHT_USE_FFTW3=OFF \
+            -DINSIGHT_USE_OPENBLAS=OFF \
+            -DINSIGHT_USE_MATPLOT=OFF \
+            -DINSIGHT_USE_SNDFILE=OFF \
+            -DINSIGHT_BUILD_TESTS=ON \
+            -DINSIGHT_BUILD_DEMOS=OFF \
+            -DINSIGHT_BUILD_BINDINGS=OFF \
+            -DINSIGHT_DYNAMIC_CPU_BACKEND=ON \
+            -DINSIGHT_DYNAMIC_GPU_BACKEND=ON
+
+      - name: Build CUDA tests
+        run: cmake --build build-gpu --target insight_tests_cuda -j$(nproc)
+
+      - name: Run CUDA indexing tests
+        run: |
+          test_bin=$(find build-gpu -name insight_tests_cuda -type f -print -quit)
+          if [ -z "$test_bin" ]; then
+            echo "::error::insight_tests_cuda was not produced"
+            exit 1
+          fi
+          "$test_bin" --gtest_filter='IndexingTestGPU.*'
