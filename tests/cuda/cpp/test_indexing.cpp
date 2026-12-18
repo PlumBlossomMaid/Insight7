@@ -99,8 +99,9 @@ TEST_F(IndexingTestGPU, TakeAxis1) {
 }
 
 TEST_F(IndexingTestGPU, TakeAxis1F64) {
-  Array x = to_array(std::vector<double>{0.0, 1.0, 2.0, 3.0, 4.0, 5.0}, Shape({3, 2}))
-                .to(GPUPlace(0));
+  Array x =
+      to_array(std::vector<double>{0.0, 1.0, 2.0, 3.0, 4.0, 5.0}, Shape({3, 2}))
+          .to(GPUPlace(0));
   Array idx = to_array(std::vector<int64_t>{1, 0, 1}).to(GPUPlace(0));
   Array t = take(x, idx, 1).to(CPUPlace());
 

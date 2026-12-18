@@ -9,13 +9,12 @@
 #include <cuda_runtime.h>
 
 template <typename T>
-__global__ void take_kernel(const T *src, const int64_t *indices, T *dst,
-                            int64_t n, int64_t ndim, const int64_t *out_dims,
-                            const int64_t *src_strides,
-                            const int64_t *dst_strides, int64_t src_offset,
-                            int64_t dst_offset, int64_t axis, int64_t idx_len,
-                            int64_t src_axis_len, int64_t src_size,
-                            bool has_axis) {
+__global__ void
+take_kernel(const T *src, const int64_t *indices, T *dst, int64_t n,
+            int64_t ndim, const int64_t *out_dims, const int64_t *src_strides,
+            const int64_t *dst_strides, int64_t src_offset, int64_t dst_offset,
+            int64_t axis, int64_t idx_len, int64_t src_axis_len,
+            int64_t src_size, bool has_axis) {
   int64_t linear = blockIdx.x * blockDim.x + threadIdx.x;
   if (linear >= n)
     return;
@@ -83,8 +82,7 @@ C_Status take_kernel_gpu(void **inputs, void **outputs) {
   cudaMalloc(&d_dims, ndim * sizeof(int64_t));
   cudaMalloc(&d_src_strides, ndim * sizeof(int64_t));
   cudaMalloc(&d_dst_strides, ndim * sizeof(int64_t));
-  cudaMemcpy(d_dims, out->dims, ndim * sizeof(int64_t),
-             cudaMemcpyHostToDevice);
+  cudaMemcpy(d_dims, out->dims, ndim * sizeof(int64_t), cudaMemcpyHostToDevice);
   cudaMemcpy(d_src_strides, x->strides, ndim * sizeof(int64_t),
              cudaMemcpyHostToDevice);
   cudaMemcpy(d_dst_strides, out->strides, ndim * sizeof(int64_t),
@@ -93,8 +91,7 @@ C_Status take_kernel_gpu(void **inputs, void **outputs) {
   int threads = 256;
   int blocks = (n + threads - 1) / threads;
   int64_t idx_len = indices->numel;
-  int64_t src_axis_len =
-      has_axis ? x->dims[normalized_axis] : x->numel;
+  int64_t src_axis_len = has_axis ? x->dims[normalized_axis] : x->numel;
 
   switch (out->dtype) {
   case INSIGHT_DTYPE_F32:
