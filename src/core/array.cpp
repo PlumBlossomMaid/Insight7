@@ -20,11 +20,18 @@
 #include <cstring>
 #include <numeric>
 
+#if defined(_MSC_VER)
+#include <intrin.h>
+#endif
+
 namespace {
 
 int32_t ref_count_increment(int32_t *ref_count) {
 #if defined(__GNUC__) || defined(__clang__)
   return __atomic_add_fetch(ref_count, 1, __ATOMIC_ACQ_REL);
+#elif defined(_MSC_VER)
+  return static_cast<int32_t>(
+      _InterlockedIncrement(reinterpret_cast<volatile long *>(ref_count)));
 #else
   return ++(*ref_count);
 #endif
@@ -33,6 +40,9 @@ int32_t ref_count_increment(int32_t *ref_count) {
 int32_t ref_count_decrement(int32_t *ref_count) {
 #if defined(__GNUC__) || defined(__clang__)
   return __atomic_sub_fetch(ref_count, 1, __ATOMIC_ACQ_REL);
+#elif defined(_MSC_VER)
+  return static_cast<int32_t>(
+      _InterlockedDecrement(reinterpret_cast<volatile long *>(ref_count)));
 #else
   return --(*ref_count);
 #endif
@@ -43,6 +53,10 @@ int32_t ref_count_value(const int32_t *ref_count) {
     return 0;
 #if defined(__GNUC__) || defined(__clang__)
   return __atomic_load_n(ref_count, __ATOMIC_ACQUIRE);
+#elif defined(_MSC_VER)
+  return static_cast<int32_t>(_InterlockedCompareExchange(
+      reinterpret_cast<volatile long *>(const_cast<int32_t *>(ref_count)), 0,
+      0));
 #else
   return *ref_count;
 #endif
