@@ -1,7 +1,9 @@
 // insight/ops/signal.h
 #pragma once
 #include "insight/core/array.h"
+#ifndef _USE_MATH_DEFINES
 #define _USE_MATH_DEFINES
+#endif
 #include <cmath>
 
 // Sub-modules
