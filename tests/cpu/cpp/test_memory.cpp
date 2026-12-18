@@ -3,6 +3,9 @@
 #include "insight/core/place.h"
 #include "insight/insight.h"
 #include "gtest/gtest.h"
+#include <atomic>
+#include <thread>
+#include <vector>
 
 class MemoryTestCPU : public ::testing::Test {
 protected:
@@ -99,6 +102,37 @@ TEST_F(MemoryTestCPU, ViewChainSharesOneStorageRecord) {
   EXPECT_EQ(root.storage_metadata().ref_count, 3);
   EXPECT_EQ(row_view.storage_metadata().ref_count, 3);
   EXPECT_EQ(column_view.storage_metadata().ref_count, 3);
+}
+
+TEST_F(MemoryTestCPU, ConcurrentCopiesAndViewsKeepStorageAlive) {
+  ins::Array root({4}, ins::DType::F64);
+  for (int i = 0; i < 4; ++i) {
+    root.data<double>()[i] = static_cast<double>(i + 1);
+  }
+  constexpr int kThreads = 8;
+  constexpr int kIterations = 10000;
+  std::atomic<int> failures{0};
+  std::vector<std::thread> threads;
+  threads.reserve(kThreads);
+  for (int t = 0; t < kThreads; ++t) {
+    threads.emplace_back([&]() {
+      for (int i = 0; i < kIterations; ++i) {
+        const ins::Array copy = root;
+        const ins::Array view = root.slice(0, 1, 4);
+        if (copy.data<double>()[0] != 1.0 ||
+            copy.data<double>()[3] != 4.0 || view.numel() != 3) {
+          failures.fetch_add(1, std::memory_order_relaxed);
+          return;
+        }
+      }
+    });
+  }
+  for (auto &thread : threads) {
+    thread.join();
+  }
+  EXPECT_EQ(failures.load(), 0);
+  EXPECT_EQ(root.storage_metadata().ref_count, 1);
+  EXPECT_DOUBLE_EQ(root.data<double>()[3], 4.0);
 }
 
 // ========== C API ==========
