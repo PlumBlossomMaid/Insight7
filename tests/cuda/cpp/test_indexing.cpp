@@ -83,6 +83,55 @@ TEST_F(IndexingTestGPU, TakeAxis0) {
   EXPECT_NEAR(data[16], 8.0f, 1e-5);
 }
 
+TEST_F(IndexingTestGPU, TakeAxis1) {
+  Array x = arange_2d_gpu(3, 4);
+  Array idx = to_array(std::vector<int64_t>{3, 1}).to(GPUPlace(0));
+  Array t = take(x, idx, 1).to(CPUPlace());
+
+  EXPECT_EQ(t.shape(), Shape({3, 2}));
+  const float *data = t.data<float>();
+  EXPECT_NEAR(data[0], 3.0f, 1e-5);
+  EXPECT_NEAR(data[1], 1.0f, 1e-5);
+  EXPECT_NEAR(data[2], 7.0f, 1e-5);
+  EXPECT_NEAR(data[3], 5.0f, 1e-5);
+  EXPECT_NEAR(data[4], 11.0f, 1e-5);
+  EXPECT_NEAR(data[5], 9.0f, 1e-5);
+}
+
+TEST_F(IndexingTestGPU, TakeAxis1F64) {
+  Array x = to_array(std::vector<double>{0.0, 1.0, 2.0, 3.0, 4.0, 5.0}, Shape({3, 2}))
+                .to(GPUPlace(0));
+  Array idx = to_array(std::vector<int64_t>{1, 0, 1}).to(GPUPlace(0));
+  Array t = take(x, idx, 1).to(CPUPlace());
+
+  EXPECT_EQ(t.shape(), Shape({3, 3}));
+  const double *data = t.data<double>();
+  EXPECT_NEAR(data[0], 1.0, 1e-12);
+  EXPECT_NEAR(data[1], 0.0, 1e-12);
+  EXPECT_NEAR(data[2], 1.0, 1e-12);
+  EXPECT_NEAR(data[3], 3.0, 1e-12);
+  EXPECT_NEAR(data[4], 2.0, 1e-12);
+  EXPECT_NEAR(data[5], 3.0, 1e-12);
+  EXPECT_NEAR(data[6], 5.0, 1e-12);
+  EXPECT_NEAR(data[7], 4.0, 1e-12);
+  EXPECT_NEAR(data[8], 5.0, 1e-12);
+}
+
+TEST_F(IndexingTestGPU, TakeNegativeIndex) {
+  Array x = arange_2d_gpu(3, 4);
+  Array idx = to_array(std::vector<int64_t>{-1, -3}).to(GPUPlace(0));
+  Array t = take(x, idx, 1).to(CPUPlace());
+
+  EXPECT_EQ(t.shape(), Shape({3, 2}));
+  const float *data = t.data<float>();
+  EXPECT_NEAR(data[0], 3.0f, 1e-5);
+  EXPECT_NEAR(data[1], 1.0f, 1e-5);
+  EXPECT_NEAR(data[2], 7.0f, 1e-5);
+  EXPECT_NEAR(data[3], 5.0f, 1e-5);
+  EXPECT_NEAR(data[4], 11.0f, 1e-5);
+  EXPECT_NEAR(data[5], 9.0f, 1e-5);
+}
+
 // ========== take_along_axis tests ==========
 
 TEST_F(IndexingTestGPU, TakeAlongAxis0) {
